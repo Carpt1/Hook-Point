@@ -198,9 +198,9 @@
     "season": "Весна–Осень",
     "status": "ТОП",
     "notes": "Интересна для ходовой рыбалки.",
-    "lat": null,
-    "lng": null,
-    "yandex": null,
+    "lat": 56.589955,
+    "lng": 36.489863,
+    "yandex": "https://yandex.ru/maps/?pt=36.489863,56.589955&z=16&l=map",
     "photo": "https://drive.google.com/file/d/1-tvMKcE9R08rEJJuVBs2ocw4Uz6PeU9j/view?usp=drive_link"
   },
   {
@@ -215,9 +215,9 @@
     "season": "С марта до октября",
     "status": "ТОП",
     "notes": "Если забыл удочку, в старой лодке можно иногда найти старый спиннинг (проверено)",
-    "lat": null,
-    "lng": null,
-    "yandex": null,
+    "lat": 56.378766,
+    "lng": 36.821173,
+    "yandex": "https://yandex.ru/maps/?pt=36.821173,56.378766&z=16&l=map",
     "photo": null
   },
   {
@@ -232,9 +232,9 @@
     "season": "С мая до августа",
     "status": "ТОП",
     "notes": "Достаточно холмистые местности, помимо рыбалки хорошее место для охоты",
-    "lat": null,
-    "lng": null,
-    "yandex": null,
+    "lat": 56.329291,
+    "lng": 36.736141,
+    "yandex": "https://yandex.ru/maps/?pt=36.736141,56.329291&z=16&l=map",
     "photo": "https://drive.google.com/file/d/1hJtwvpv0NUOmz4dWsQ9VloIUQ0YxVvFf/view?usp=drive_link"
   },
   {
@@ -249,9 +249,9 @@
     "season": "Лето-Осень",
     "status": "Средне",
     "notes": "Много растительности на суше",
-    "lat": null,
-    "lng": null,
-    "yandex": null,
+    "lat": 56.39075,
+    "lng": 36.694816,
+    "yandex": "https://yandex.ru/maps/?pt=36.694816,56.39075&z=16&l=map",
     "photo": null
   },
   {
@@ -266,9 +266,9 @@
     "season": "Лето-Осень",
     "status": "Средне",
     "notes": "Плотва до 1.1 кг, иногда кувшинки закрывают небольшое течение, поплавок может зацепиться за верхний провод",
-    "lat": null,
-    "lng": null,
-    "yandex": null,
+    "lat": 56.38821,
+    "lng": 36.66614,
+    "yandex": "https://yandex.ru/maps/?pt=36.66614,56.38821&z=16&l=map",
     "photo": "https://drive.google.com/file/d/1-YcGolo79cxDWTTzzX4kmvXqlbAwdKaR/view?usp=drive_link"
   },
   {
@@ -283,9 +283,9 @@
     "season": "Весна-Лето",
     "status": "Средне",
     "notes": "Маленькие размеры рыбы, но часто клюют, также немного труднодоступные места",
-    "lat": null,
-    "lng": null,
-    "yandex": null,
+    "lat": 56.366889,
+    "lng": 36.696368,
+    "yandex": "https://yandex.ru/maps/?pt=36.696368,56.366889&z=16&l=map",
     "photo": "https://drive.google.com/file/d/1UnyrrndMwZ7yMY3sD2vy7gZj6QnjGRRv/view?usp=drive_link"
   }
 ]
