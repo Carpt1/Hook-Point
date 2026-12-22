@@ -1,5 +1,7 @@
 // Центрируем карту на Клинском районе
-const map = L.map('map').setView([56.39, 36.70], 11);
+const map = L.map('map', {
+  zoomControl: true
+}).setView([56.39, 36.70], 11);
 
 // Слои: Схема и Спутник
 const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -18,106 +20,339 @@ const satLayer = L.tileLayer(
 L.control.layers({ 'Схема': osmLayer, 'Спутник': satLayer }).addTo(map);
 
 const markersLayer = L.layerGroup().addTo(map);
-let allSpots = [];
+const markerById = new Map();
 
-function normalizeStatus(status = '') {
-  return String(status).trim().toLowerCase().replaceAll('ё', 'е');
+let allSpots = [];
+let filteredSpots = [];
+let activeSpotId = null;
+let userCoords = null;
+let userCircle = null;
+
+// Состояние фильтров
+const state = {
+  query: '',
+  status: 'all',
+  water: 'all',
+  onlyPhoto: false
+};
+
+// Локальные заметки и отметки «Был» (в localStorage)
+const STORAGE_KEY = 'klin_fishing_local_v1';
+function loadLocal() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+function saveLocal(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+let localNotes = loadLocal();
+
+function normalize(str = '') {
+  return String(str).trim().toLowerCase().replaceAll('ё', 'е');
 }
 
 function getStatusStyle(status = '') {
-  const s = normalizeStatus(status);
-  if (s === 'топ') return { color: '#16a34a', badgeClass: 'badge-top' };
-  if (s === 'средне') return { color: '#2563eb', badgeClass: 'badge-mid' };
-  if (s === 'слабо') return { color: '#ea580c', badgeClass: 'badge-low' };
-  return { color: '#64748b', badgeClass: 'badge-scout' };
+  const s = normalize(status);
+  if (s === 'топ') return { color: '#10b981', badgeClass: 'badge-top', label: 'ТОП' };
+  if (s === 'средне') return { color: '#3b82f6', badgeClass: 'badge-mid', label: 'Средне' };
+  if (s === 'слабо') return { color: '#f97316', badgeClass: 'badge-low', label: 'Слабо' };
+  return { color: '#64748b', badgeClass: 'badge-scout', label: status || 'Разведка' };
 }
 
-function createDotIcon(color) {
+function escapeHtml(val = '') {
+  return String(val)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+// Расстояние по прямой (км)
+function distanceKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function createDotIcon(color, isActive, isVisited) {
+  const cls = ['dot-marker'];
+  if (isActive) cls.push('active');
+  if (isVisited) cls.push('visited');
   return L.divIcon({
     className: '',
-    html: `<div class="dot-marker" style="background:${color}"></div>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
-    popupAnchor: [0, -10]
+    html: `<div class="${cls.join(' ')}" style="background:${color}"></div>`,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10]
   });
+}
+
+function matchesWaterFilter(spotWater = '', filterWater = 'all') {
+  if (filterWater === 'all') return true;
+  const w = normalize(spotWater);
+  if (filterWater === 'Река') return w.includes('рек');
+  if (filterWater === 'Пруд') return w.includes('пруд');
+  if (filterWater === 'Карьер') return w.includes('карьер');
+  if (filterWater === 'Озеро') return w.includes('озер');
+  return true;
 }
 
 function renderSpots() {
-  const query = document.getElementById('searchInput').value.trim().toLowerCase();
-  const statusFilter = document.getElementById('statusFilter').value;
-
   markersLayer.clearLayers();
+  markerById.clear();
 
-  const filtered = allSpots.filter(spot => {
-    const spotStatus = normalizeStatus(spot.status);
-    const selectedStatus = normalizeStatus(statusFilter);
-    const matchesStatus = statusFilter === 'all' || spotStatus === selectedStatus;
-    const text = `${spot.name || ''} ${spot.fish || ''} ${spot.water_type || ''} ${spot.notes || ''}`.toLowerCase();
-    const matchesQuery = !query || text.includes(query);
-    return matchesStatus && matchesQuery;
+  const q = normalize(state.query);
+  const statusTarget = normalize(state.status);
+
+  filteredSpots = allSpots.filter(spot => {
+    const spotStatus = normalize(spot.status);
+    const okStatus = state.status === 'all' || spotStatus === statusTarget;
+    const okWater = matchesWaterFilter(spot.water_type, state.water);
+    const okPhoto = !state.onlyPhoto || Boolean(spot.photo);
+
+    const haystack = normalize(
+      `${spot.name || ''} ${spot.fish || ''} ${spot.water_type || ''} ${spot.tackle || ''} ${spot.bait || ''} ${spot.notes || ''}`
+    );
+    const okQuery = !q || haystack.includes(q);
+    return okStatus && okWater && okPhoto && okQuery;
   });
 
-  filtered.forEach(spot => {
+  filteredSpots.forEach(spot => {
     if (spot.lat == null || spot.lng == null) return;
+    const { color } = getStatusStyle(spot.status);
+    const isVisited = Boolean(localNotes[spot.id]?.visited);
+    const isActive = spot.id === activeSpotId;
 
-    const { color, badgeClass } = getStatusStyle(spot.status);
-    const marker = L.marker([spot.lat, spot.lng], { icon: createDotIcon(color) }).addTo(markersLayer);
+    const marker = L.marker([spot.lat, spot.lng], {
+      icon: createDotIcon(color, isActive, isVisited),
+      zIndexOffset: isActive ? 500 : 0
+    }).addTo(markersLayer);
 
-    const statusBadge = spot.status ? `<span class="badge ${badgeClass}">${spot.status}</span>` : '';
-    const waterLine = spot.water_type ? `<p><b>Водоём:</b> ${spot.water_type}</p>` : '';
-    const fishLine = spot.fish ? `<p><b>Рыба:</b> ${spot.fish}</p>` : '';
-    const timeLine = spot.best_time ? `<p><b>Клёв:</b> ${spot.best_time}</p>` : '';
-    const tackleLine = spot.tackle ? `<p><b>Снасти:</b> ${spot.tackle}</p>` : '';
-    const baitLine = spot.bait ? `<p><b>Наживки:</b> ${spot.bait}</p>` : '';
-    const seasonLine = spot.season ? `<p><b>Сезон:</b> ${spot.season}</p>` : '';
-    const notesLine = spot.notes ? `<p><b>Заметки:</b> ${spot.notes}</p>` : '';
-
-    const yandexUrl = spot.yandex || `https://yandex.ru/maps/?pt=${spot.lng},${spot.lat}&z=16&l=map`;
-    const yandexBtn = `<a href="${yandexUrl}" target="_blank">Яндекс Карты</a>`;
-    const photoBtn = spot.photo ? `<a href="${spot.photo}" target="_blank" class="photo-btn">Фото места</a>` : '';
-
-    const popupHtml = `
-      <div class="popup-card">
-        <h3>${spot.name}</h3>
-        ${statusBadge}
-        ${waterLine}
-        ${fishLine}
-        ${timeLine}
-        ${tackleLine}
-        ${baitLine}
-        ${seasonLine}
-        ${notesLine}
-        <p style="color:#64748b;font-size:11px;margin-top:4px">${spot.lat}, ${spot.lng}</p>
-        <div class="popup-links">
-          ${yandexBtn}
-          ${photoBtn}
-        </div>
-      </div>
-    `;
-
-    marker.bindPopup(popupHtml);
+    marker.on('click', () => openSpot(spot.id, true));
+    markerById.set(spot.id, marker);
   });
 
-  document.getElementById('countBadge').textContent = `${filtered.length} точек`;
+  // Обновляем счётчик и кнопку сброса
+  document.getElementById('countBadge').textContent = `${filteredSpots.length} / ${allSpots.length}`;
+  const hasFilters = state.query || state.status !== 'all' || state.water !== 'all' || state.onlyPhoto;
+  document.getElementById('resetBtn').classList.toggle('hidden', !hasFilters);
+
+  renderStrip();
 }
 
-// Загружаем точки из spots.json
-fetch('spots.json')
-  .then(r => r.json())
-  .then(spots => {
-    allSpots = spots;
-    renderSpots();
-  })
-  .catch(err => {
-    console.error('Ошибка загрузки spots.json:', err);
-    alert('Не удалось загрузить spots.json');
+function renderStrip() {
+  const strip = document.getElementById('spotsStrip');
+  if (!filteredSpots.length) {
+    strip.innerHTML = `<div class="mini-card" style="cursor:default"><div class="mini-name">Ничего не найдено</div><div class="mini-sub">Попробуй сбросить фильтры</div></div>`;
+    return;
+  }
+
+  strip.innerHTML = filteredSpots
+    .map(spot => {
+      const { color, label } = getStatusStyle(spot.status);
+      const isActive = spot.id === activeSpotId;
+      const dist =
+        userCoords && spot.lat != null && spot.lng != null
+          ? `${distanceKm(userCoords.lat, userCoords.lng, spot.lat, spot.lng).toFixed(1)} км`
+          : spot.water_type || '';
+      const visitedMark = localNotes[spot.id]?.visited ? '✓ ' : '';
+
+      return `
+        <div class="mini-card ${isActive ? 'active' : ''}" data-id="${spot.id}">
+          <div class="mini-top">
+            <span class="mini-status" style="color:${color}">${escapeHtml(label)}</span>
+            <span class="mini-sub">${escapeHtml(dist)}${spot.photo ? ' · 📷' : ''}</span>
+          </div>
+          <div class="mini-name">${visitedMark}${escapeHtml(spot.name)}</div>
+          <div class="mini-sub">${escapeHtml(spot.fish || 'Рыба не указана')}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  strip.querySelectorAll('.mini-card[data-id]').forEach(card => {
+    card.addEventListener('click', () => {
+      const id = Number(card.dataset.id);
+      openSpot(id, true);
+    });
+  });
+}
+
+function openSpot(id, fly = false) {
+  const spot = allSpots.find(s => s.id === id);
+  if (!spot) return;
+
+  activeSpotId = id;
+  renderSpots();
+
+  if (fly && spot.lat != null && spot.lng != null) {
+    map.flyTo([spot.lat, spot.lng], Math.max(map.getZoom(), 14), { duration: 0.6 });
+  }
+
+  const { badgeClass, label } = getStatusStyle(spot.status);
+  const distText =
+    userCoords && spot.lat != null && spot.lng != null
+      ? `${distanceKm(userCoords.lat, userCoords.lng, spot.lat, spot.lng).toFixed(1)} км`
+      : null;
+
+  document.getElementById('drawerTitle').textContent = spot.name;
+  document.getElementById('drawerMeta').innerHTML = `
+    <span class="badge ${badgeClass}">${escapeHtml(label)}</span>
+    ${spot.water_type ? `<span class="badge badge-muted">${escapeHtml(spot.water_type)}</span>` : ''}
+    ${distText ? `<span class="badge badge-muted">~${distText}</span>` : ''}
+  `;
+
+  const yandexUrl = spot.yandex || `https://yandex.ru/maps/?pt=${spot.lng},${spot.lat}&z=16&l=map`;
+  const saved = localNotes[spot.id] || { visited: false, note: '' };
+
+  const infoItems = [
+    ['Рыба', spot.fish],
+    ['Лучшее время', spot.best_time],
+    ['Глубина и рельеф', spot.depth_relief],
+    ['Снасти', spot.tackle],
+    ['Наживки и приманки', spot.bait],
+    ['Сезон', spot.season],
+    ['Заметки', spot.notes]
+  ]
+    .filter(([, val]) => val && String(val).trim())
+    .map(
+      ([lbl, val]) => `
+        <div class="info-item">
+          <div class="info-label">${lbl}</div>
+          <div class="info-val">${escapeHtml(val)}</div>
+        </div>
+      `
+    )
+    .join('');
+
+  document.getElementById('drawerBody').innerHTML = `
+    <div class="actions-row">
+      <a class="action-btn primary ${spot.photo ? '' : 'full'}" href="${yandexUrl}" target="_blank" rel="noopener">Яндекс Карты ↗</a>
+      ${spot.photo ? `<a class="action-btn photo" href="${spot.photo}" target="_blank" rel="noopener">Фото места ↗</a>` : ''}
+    </div>
+
+    <div class="coords-box">
+      <span class="coords-text">${spot.lat}, ${spot.lng}</span>
+      <button class="icon-btn" id="copyCoordsBtn" type="button">Копировать</button>
+    </div>
+
+    <div class="info-grid">${infoItems}</div>
+
+    <div class="local-box">
+      <label class="visited-toggle">
+        <input type="checkbox" id="visitedCheck" ${saved.visited ? 'checked' : ''} />
+        <span>Был на этой точке (сохраняется в браузере)</span>
+      </label>
+      <textarea class="local-note" id="localNoteInput" placeholder="Личная заметка: что сработало, глубина, уровень воды…">${escapeHtml(saved.note || '')}</textarea>
+    </div>
+  `;
+
+  document.getElementById('copyCoordsBtn').addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(`${spot.lat}, ${spot.lng}`);
+      btn.textContent = 'Скопировано';
+      setTimeout(() => (btn.textContent = 'Копировать'), 1400);
+    } catch {
+      btn.textContent = 'Не вышло';
+    }
   });
 
-document.getElementById('searchInput').addEventListener('input', renderSpots);
-document.getElementById('statusFilter').addEventListener('change', renderSpots);
+  document.getElementById('visitedCheck').addEventListener('change', e => {
+    localNotes[spot.id] = { ...(localNotes[spot.id] || {}), visited: e.target.checked };
+    saveLocal(localNotes);
+    renderSpots();
+  });
+
+  document.getElementById('localNoteInput').addEventListener('input', e => {
+    localNotes[spot.id] = { ...(localNotes[spot.id] || {}), note: e.target.value };
+    saveLocal(localNotes);
+  });
+
+  const drawer = document.getElementById('spotDrawer');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+}
+
+function closeDrawer() {
+  activeSpotId = null;
+  const drawer = document.getElementById('spotDrawer');
+  drawer.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  renderSpots();
+}
+
+function fitAll() {
+  const pts = (filteredSpots.length ? filteredSpots : allSpots).filter(s => s.lat != null && s.lng != null);
+  if (!pts.length) return;
+  const bounds = L.latLngBounds(pts.map(s => [s.lat, s.lng]));
+  map.fitBounds(bounds, { padding: [70, 70], maxZoom: 13 });
+}
+
+// События UI
+document.getElementById('searchInput').addEventListener('input', e => {
+  state.query = e.target.value;
+  renderSpots();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  state.query = '';
+  state.status = 'all';
+  state.water = 'all';
+  state.onlyPhoto = false;
+  document.getElementById('searchInput').value = '';
+  document.querySelectorAll('#chipsRow .chip').forEach(ch => {
+    ch.classList.toggle('active', ch.dataset.filter === 'status' && ch.dataset.value === 'all');
+  });
+  renderSpots();
+});
+
+document.querySelectorAll('#chipsRow .chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const type = chip.dataset.filter;
+    const val = chip.dataset.value;
+
+    if (type === 'status') {
+      state.status = val;
+      document.querySelectorAll('.chip[data-filter="status"]').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+    } else if (type === 'water') {
+      if (state.water === val) {
+        state.water = 'all';
+        chip.classList.remove('active');
+      } else {
+        state.water = val;
+        document.querySelectorAll('.chip[data-filter="water"]').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+      }
+    } else if (type === 'photo') {
+      state.onlyPhoto = !state.onlyPhoto;
+      chip.classList.toggle('active', state.onlyPhoto);
+    }
+    renderSpots();
+  });
+});
+
+document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+document.getElementById('fitBtn').addEventListener('click', fitAll);
+
+document.getElementById('stripToggle').addEventListener('click', e => {
+  const wrap = document.getElementById('stripWrap');
+  const fabStack = document.getElementById('fabStack');
+  const collapsed = wrap.classList.toggle('collapsed');
+  fabStack.classList.toggle('strip-collapsed', collapsed);
+  e.currentTarget.textContent = collapsed ? '▸ Список точек' : '▾ Список точек';
+});
 
 // Кнопка «Где я»
-let userCircle = null;
 document.getElementById('locateBtn').addEventListener('click', () => {
   if (!navigator.geolocation) {
     alert('Геолокация не поддерживается браузером');
@@ -126,6 +361,7 @@ document.getElementById('locateBtn').addEventListener('click', () => {
   navigator.geolocation.getCurrentPosition(
     pos => {
       const { latitude, longitude } = pos.coords;
+      userCoords = { lat: latitude, lng: longitude };
       if (userCircle) map.removeLayer(userCircle);
       userCircle = L.circleMarker([latitude, longitude], {
         radius: 8,
@@ -134,8 +370,27 @@ document.getElementById('locateBtn').addEventListener('click', () => {
         fillColor: '#0ea5e9',
         fillOpacity: 1
       }).addTo(map).bindPopup('Вы здесь').openPopup();
-      map.setView([latitude, longitude], 14);
+      map.flyTo([latitude, longitude], 13, { duration: 0.7 });
+      renderSpots();
     },
     () => alert('Не удалось определить местоположение')
   );
 });
+
+// Закрытие карточки по Esc
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && activeSpotId !== null) closeDrawer();
+});
+
+// Загрузка spots.json
+fetch('spots.json')
+  .then(r => r.json())
+  .then(spots => {
+    allSpots = spots;
+    renderSpots();
+    fitAll();
+  })
+  .catch(err => {
+    console.error('Ошибка загрузки spots.json:', err);
+    alert('Не удалось загрузить spots.json');
+  });
