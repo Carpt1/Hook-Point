@@ -2,127 +2,599 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Карта рыбалки — Клинский район</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    body, html {
+    :root {
+      --bg-glass: rgba(15, 20, 25, 0.82);
+      --bg-card: rgba(20, 26, 33, 0.94);
+      --bg-chip: rgba(255, 255, 255, 0.07);
+      --bg-chip-hover: rgba(255, 255, 255, 0.13);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #eef2f6;
+      --text-muted: #94a3b8;
+      --top: #10b981;
+      --mid: #3b82f6;
+      --low: #f97316;
+      --scout: #64748b;
+      --radius: 14px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
       margin: 0;
       padding: 0;
       height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      width: 100%;
+      overflow: hidden;
+      background: #0f1419;
+      color: var(--text);
+      font-family: var(--font);
     }
+
     #map {
       width: 100%;
       height: 100vh;
+      height: 100dvh;
+      z-index: 1;
     }
-    /* Панель фильтров */
-    .controls-panel {
-      position: absolute;
+
+    /* Тёмная подгонка контролов Leaflet */
+    .leaflet-control-zoom,
+    .leaflet-control-layers {
+      border: 1px solid var(--border) !important;
+      background: var(--bg-glass) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 12px !important;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+      color: var(--text) !important;
+    }
+    .leaflet-control-zoom a {
+      background: transparent !important;
+      color: var(--text) !important;
+      border-bottom: 1px solid var(--border) !important;
+      width: 34px !important;
+      height: 34px !important;
+      line-height: 34px !important;
+    }
+    .leaflet-control-zoom a:last-child { border-bottom: none !important; }
+    .leaflet-control-zoom a:hover { background: var(--bg-chip-hover) !important; }
+    .leaflet-control-layers-expanded {
+      padding: 10px 12px !important;
+      font-size: 13px;
+    }
+    .leaflet-control-layers-toggle { filter: invert(1) opacity(0.85); }
+    .leaflet-control-attribution {
+      background: rgba(15, 20, 25, 0.55) !important;
+      color: var(--text-muted) !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a { color: #cbd5e1 !important; }
+
+    /* Верхняя плавающая панель */
+    .top-bar {
+      position: fixed;
       top: 12px;
-      left: 52px;
-      z-index: 1000;
-      background: rgba(255, 255, 255, 0.95);
-      padding: 10px 12px;
-      border-radius: 10px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+      left: 56px;
+      right: 60px;
+      z-index: 900;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
+      pointer-events: none;
+      max-width: 680px;
+    }
+
+    .search-row {
+      pointer-events: auto;
+      display: flex;
       align-items: center;
-      max-width: calc(100vw - 80px);
-    }
-    .controls-panel input,
-    .controls-panel select,
-    .controls-panel button {
-      font-size: 13px;
-      padding: 6px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      background: #fff;
-    }
-    .controls-panel button {
-      background: #0f766e;
-      color: #fff;
-      border: none;
-      cursor: pointer;
-    }
-    .controls-panel button:hover {
-      background: #115e59;
-    }
-    .count-badge {
-      font-size: 12px;
-      color: #475569;
-      font-weight: 600;
-    }
-    /* Карточка точки */
-    .popup-card {
-      min-width: 220px;
-      max-width: 280px;
-      line-height: 1.4;
-      font-size: 13px;
-    }
-    .popup-card h3 {
-      margin: 0 0 6px 0;
-      font-size: 15px;
-    }
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 12px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #fff;
-      margin-bottom: 6px;
-    }
-    .badge-top { background: #16a34a; }
-    .badge-mid { background: #2563eb; }
-    .badge-low { background: #ea580c; }
-    .badge-scout { background: #64748b; }
-    .popup-card p {
-      margin: 3px 0;
-    }
-    .popup-links {
-      margin-top: 8px;
-      display: flex;
       gap: 8px;
-      flex-wrap: wrap;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px 8px 6px 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
     }
-    .popup-links a {
-      text-decoration: none;
-      background: #2563eb;
-      color: #fff;
-      padding: 5px 9px;
-      border-radius: 5px;
+
+    .search-row input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .search-row input::placeholder { color: var(--text-muted); }
+
+    .count-badge {
+      font-family: var(--mono);
       font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
     }
-    .popup-links a.photo-btn {
-      background: #16a34a;
+
+    .icon-btn {
+      background: var(--bg-chip);
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
     }
-    /* Цветные круглые маркеры */
+    .icon-btn:hover { background: var(--bg-chip-hover); }
+    .icon-btn:active { transform: scale(0.97); }
+    .icon-btn.hidden { display: none; }
+
+    /* Чипсы фильтров */
+    .chips-row {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { background: rgba(30, 39, 49, 0.92); color: #fff; }
+    .chip.active {
+      background: #eef2f6;
+      color: #0f1419;
+      border-color: #eef2f6;
+      font-weight: 600;
+    }
+    .chip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    /* Плавающие кнопки справа внизу */
+    .fab-stack {
+      position: fixed;
+      right: 12px;
+      bottom: 126px;
+      z-index: 900;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: bottom 0.25s ease;
+    }
+    .fab-stack.strip-collapsed { bottom: 60px; }
+
+    .fab {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transition: background 0.15s, transform 0.1s;
+    }
+    .fab:hover { background: rgba(30, 39, 49, 0.95); }
+    .fab:active { transform: scale(0.95); }
+
+    /* Маркеры */
     .dot-marker {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       border: 2.5px solid #fff;
-      box-shadow: 0 1px 5px rgba(0,0,0,0.45);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+    }
+    .dot-marker:hover { transform: scale(1.22); }
+    .dot-marker.active {
+      transform: scale(1.32);
+      box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28), 0 4px 16px rgba(0, 0, 0, 0.65);
+    }
+    .dot-marker.visited::after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      background: #fff;
+      opacity: 0.9;
+    }
+
+    /* Боковая/нижняя карточка точки */
+    .drawer {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      bottom: 12px;
+      width: 340px;
+      max-width: calc(100vw - 24px);
+      z-index: 1000;
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(calc(100% + 24px));
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .drawer-title {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.25;
+      font-weight: 700;
+    }
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .close-btn:hover { background: var(--bg-chip-hover); }
+
+    .drawer-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #fff;
+    }
+    .badge-top { background: var(--top); }
+    .badge-mid { background: var(--mid); }
+    .badge-low { background: var(--low); }
+    .badge-scout { background: var(--scout); }
+    .badge-muted {
+      background: rgba(255, 255, 255, 0.09);
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    .drawer-body {
+      padding: 14px 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .action-btn:hover { background: var(--bg-chip-hover); }
+    .action-btn.primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+    .action-btn.primary:hover { background: #1d4ed8; }
+    .action-btn.photo {
+      background: #059669;
+      border-color: #059669;
+      color: #fff;
+    }
+    .action-btn.photo:hover { background: #047857; }
+    .action-btn.full { grid-column: span 2; }
+
+    .info-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .info-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 11px;
+      padding: 9px 11px;
+    }
+    .info-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+    .info-val {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    .coords-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+    .coords-text {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .local-box {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .visited-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .visited-toggle input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--top);
+      cursor: pointer;
+    }
+    .local-note {
+      width: 100%;
+      min-height: 68px;
+      resize: vertical;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-family: var(--font);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .local-note:focus { border-color: rgba(255, 255, 255, 0.32); }
+
+    /* Нижняя лента точек */
+    .strip-wrap {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 880;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .strip-toggle {
+      pointer-events: auto;
+      align-self: flex-start;
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    .spots-strip {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 4px;
+      scrollbar-width: none;
+    }
+    .spots-strip::-webkit-scrollbar { display: none; }
+    .strip-wrap.collapsed .spots-strip { display: none; }
+
+    .mini-card {
+      flex: 0 0 210px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 0.14s, border-color 0.14s, background 0.14s;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    .mini-card:hover {
+      background: rgba(28, 36, 46, 0.94);
+      transform: translateY(-2px);
+    }
+    .mini-card.active {
+      border-color: #eef2f6;
+      background: rgba(32, 42, 54, 0.96);
+    }
+    .mini-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .mini-status {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .mini-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+    .mini-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Адаптив под телефон */
+    @media (max-width: 720px) {
+      .top-bar {
+        left: 12px;
+        right: 12px;
+        top: 10px;
+        max-width: none;
+      }
+      .leaflet-top.leaflet-left { top: 104px; }
+      .leaflet-top.leaflet-right { top: 104px; }
+
+      .drawer {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 76dvh;
+        border-radius: 20px 20px 0 0;
+        transform: translateY(105%);
+      }
+      .drawer.open { transform: translateY(0); }
     }
   </style>
 </head>
 <body>
 
-  <div class="controls-panel">
-    <input type="text" id="searchInput" placeholder="Поиск: рыба, место..." />
-    <select id="statusFilter">
-      <option value="all">Все статусы</option>
-      <option value="ТОП">ТОП</option>
-      <option value="Средне">Средне</option>
-      <option value="Слабо">Слабо</option>
-      <option value="Разведка">Разведка</option>
-    </select>
-    <button id="locateBtn" type="button">Где я</button>
-    <span class="count-badge" id="countBadge">0 точек</span>
+  <div class="top-bar">
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Поиск: место, рыба, снасть, наживка…" />
+      <span class="count-badge" id="countBadge">0 точек</span>
+      <button class="icon-btn hidden" id="resetBtn" type="button">Сброс</button>
+    </div>
+
+    <div class="chips-row" id="chipsRow">
+      <button class="chip active" data-filter="status" data-value="all" type="button">Все</button>
+      <button class="chip" data-filter="status" data-value="ТОП" type="button"><span class="chip-dot" style="background:var(--top)"></span>ТОП</button>
+      <button class="chip" data-filter="status" data-value="Средне" type="button"><span class="chip-dot" style="background:var(--mid)"></span>Средне</button>
+      <button class="chip" data-filter="status" data-value="Разведка" type="button"><span class="chip-dot" style="background:var(--scout)"></span>Разведка</button>
+      <button class="chip" data-filter="status" data-value="Слабо" type="button"><span class="chip-dot" style="background:var(--low)"></span>Слабо</button>
+      <button class="chip" data-filter="water" data-value="Река" type="button">Река</button>
+      <button class="chip" data-filter="water" data-value="Пруд" type="button">Пруд</button>
+      <button class="chip" data-filter="water" data-value="Карьер" type="button">Карьер</button>
+      <button class="chip" data-filter="water" data-value="Озеро" type="button">Озеро</button>
+      <button class="chip" data-filter="photo" data-value="1" type="button">С фото</button>
+    </div>
   </div>
+
+  <div class="fab-stack" id="fabStack">
+    <button class="fab" id="fitBtn" type="button" title="Показать все точки">⊞</button>
+    <button class="fab" id="locateBtn" type="button" title="Где я">◎</button>
+  </div>
+
+  <div class="strip-wrap" id="stripWrap">
+    <button class="strip-toggle" id="stripToggle" type="button">▾ Список точек</button>
+    <div class="spots-strip" id="spotsStrip"></div>
+  </div>
+
+  <aside class="drawer" id="spotDrawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title" id="drawerTitle"></h2>
+        <div class="drawer-meta" id="drawerMeta"></div>
+      </div>
+      <button class="close-btn" id="drawerClose" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
 
   <div id="map"></div>
 
