@@ -14,7 +14,7 @@
     "lat": 56.313903,
     "lng": 36.733627,
     "yandex": "https://yandex.ru/maps/?pt=36.733627,56.313903&z=16&l=map",
-    "photo": null
+    "photo": "https://drive.google.com/file/d/1D2hmNUEcp7JuXMzx-Q_1PTSYo_dyU-Hz/view?usp=drive_link"
   },
   {
     "id": 2,
@@ -31,7 +31,7 @@
     "lat": 56.361492,
     "lng": 36.697619,
     "yandex": "https://yandex.ru/maps/?pt=36.697619,56.361492&z=16&l=map",
-    "photo": null
+    "photo": "https://drive.google.com/file/d/1ST4DthEI8O3XAdF0i4B6v0djy5iTtPME/view?usp=drive_link"
   },
   {
     "id": 3,
@@ -65,24 +65,24 @@
     "lat": 56.324348,
     "lng": 36.739975,
     "yandex": "https://yandex.ru/maps/?pt=36.739975,56.324348&z=16&l=map",
-    "photo": null
+    "photo": "https://drive.google.com/file/d/1qOled6npwpW5NNssKs7UNLRiLFcVIb_C/view?usp=drive_link"
   },
   {
-    "id": 5,
-    "name": "Водосброс",
-    "water_type": "Река",
-    "fish": "Судак, хищник",
-    "best_time": "Вечер / Ночь",
-    "depth_relief": "Течение, район плотины",
-    "tackle": "Спиннинг, живцовка",
-    "bait": "Джиг, живец",
-    "season": "Весна–Осень",
-    "status": "Разведка",
-    "notes": "По отзывам местных рыболовов — точка по судаку.",
-    "lat": 56.426928,
-    "lng": 36.523987,
-    "yandex": "https://yandex.ru/maps/?pt=36.523987,56.426928&z=16&l=map",
-    "photo": null
+     "id": 5,
+    "name": "Саньковские / Алфёровские карьеры (в т.ч. Бушуй)",
+    "water_type": "Карьер",
+    "fish": "Карась и торфяная рыба",
+    "best_time": "Рассвет / Утро",
+    "depth_relief": "Бывшие торфоразработки, заболоченная местность",
+    "tackle": "Поплавок, боковой кивок",
+    "bait": "Червь, опарыш, тесто",
+    "season": "Май–Сентябрь",
+    "status": "Средне",
+    "notes": "К северу от Клина; Бушуй — западная часть торфяника (поворот на Туркмен).",
+    "lat": 56.118669,
+    "lng": 36.613025,
+    "yandex": "https://yandex.ru/maps/?pt=36.613025,56.118669&z=16&l=map",
+    "photo": "https://drive.google.com/file/d/1Y2qxWukdCht3PGRaYiBDJ7yQKU5Wen5l/view?usp=drive_link"
   },
   {
     "id": 6,
@@ -102,24 +102,7 @@
     "photo": "https://drive.google.com/file/d/1L242Kl3zz6dmZ2BqKU26nqq5nLgSqxo6/view?usp=drive_link"
   },
   {
-    "id": 7,
-    "name": "Саньковские / Алфёровские карьеры (в т.ч. Бушуй)",
-    "water_type": "Карьер",
-    "fish": "Карась и торфяная рыба",
-    "best_time": "Рассвет / Утро",
-    "depth_relief": "Бывшие торфоразработки, заболоченная местность",
-    "tackle": "Поплавок, боковой кивок",
-    "bait": "Червь, опарыш, тесто",
-    "season": "Май–Сентябрь",
-    "status": "Средне",
-    "notes": "К северу от Клина; Бушуй — западная часть торфяника (поворот на Туркмен).",
-    "lat": 56.118669,
-    "lng": 36.613025,
-    "yandex": "https://yandex.ru/maps/?pt=36.613025,56.118669&z=16&l=map",
-    "photo": null
-  },
-  {
-    "id": 8,
+     "id": 7,
     "name": "р. Нудоль (и приток Гвоздня)",
     "water_type": "Река",
     "fish": "Окунь и речная рыба",
@@ -136,7 +119,7 @@
     "photo": "https://drive.google.com/file/d/19HUTU35OMkdDP9UYio9cibhnJnUQ7a3H/view?usp=drive_link"
   },
   {
-    "id": 9,
+     "id": 8,
     "name": "д. Троицино",
     "water_type": "Озеро",
     "fish": "Карась",
@@ -153,7 +136,7 @@
     "photo": null
   },
   {
-    "id": 10,
+    "id": 9,
     "name": "Толстяковский карьер",
     "water_type": "Карьер",
     "fish": "Уточняется на разведке",
@@ -167,10 +150,10 @@
     "lat": 56.165215,
     "lng": 36.7818,
     "yandex": "https://yandex.ru/maps/?pt=36.7818,56.165215&z=16&l=map",
-    "photo": null
+    "photo": "https://drive.google.com/file/d/13bndhcXgWZXQ5DE-0afmRbNsEat0IwKO/view?usp=drive_link"
   },
   {
-    "id": 11,
+    "id": 10,
     "name": "Пруды у д. Погорелово",
     "water_type": "Пруды",
     "fish": "Лещ, плотва, окунь",
@@ -184,10 +167,10 @@
     "lat": 56.386849,
     "lng": 36.685953,
     "yandex": "https://yandex.ru/maps/?pt=36.685953,56.386849&z=16&l=map",
-    "photo": null
+    "photo": "https://drive.google.com/file/d/1XIUDb5VqtEvkrL7txo_dVQVImqnsGidu/view?usp=drive_link"
   },
   {
-    "id": 12,
+    "id": 11,
     "name": "р. Ямуга в пересечении с р. Сестра",
     "water_type": "Реки",
     "fish": "Щука, окунь, голавль",
@@ -204,7 +187,7 @@
     "photo": "https://drive.google.com/file/d/1-tvMKcE9R08rEJJuVBs2ocw4Uz6PeU9j/view?usp=drive_link"
   },
   {
-    "id": 13,
+    "id": 12,
     "name": "р. Шоша в д. Безбородово",
     "water_type": "Река",
     "fish": "Плотва, окунь, щука, уклейка, лещ, подлещик",
@@ -221,7 +204,41 @@
     "photo": null
   },
   {
+    "id": 13,
+    "name": "Пруд в Опалево",
+    "water_type": "Пруд",
+    "fish": "Карась, ротан",
+    "best_time": "Раннее утро",
+    "depth_relief": "Постоянно стоячая вода",
+    "tackle": "Поплавок",
+    "bait": "Опарыш",
+    "season": "Весна-Лето",
+    "status": "Средне",
+    "notes": "Маленькие размеры рыбы, но часто клюют, также немного труднодоступные места",
+    "lat": 56.366889,
+    "lng": 36.696368,
+    "yandex": "https://yandex.ru/maps/?pt=36.696368,56.366889&z=16&l=map",
+    "photo": "https://drive.google.com/file/d/1UnyrrndMwZ7yMY3sD2vy7gZj6QnjGRRv/view?usp=drive_link"
+  }
+  {
     "id": 14,
+    "name": "Водосброс",
+    "water_type": "Река",
+    "fish": "Судак, хищник",
+    "best_time": "Вечер / Ночь",
+    "depth_relief": "Течение, район плотины",
+    "tackle": "Спиннинг, живцовка",
+    "bait": "Джиг, живец",
+    "season": "Весна–Осень",
+    "status": "Разведка",
+    "notes": "По отзывам местных рыболовов — точка по судаку.",
+    "lat": 56.426928,
+    "lng": 36.523987,
+    "yandex": "https://yandex.ru/maps/?pt=36.523987,56.426928&z=16&l=map",
+    "photo": "https://drive.google.com/file/d/1OKR7CIRYK8Z0nrm5zTuAHqIiiEuBglol/view?usp=drive_link"
+  },
+  {
+    "id": 15,
     "name": "р. Сестра у Очитсных сооружений",
     "water_type": "Река",
     "fish": "Голавль, лещ, подлещик, щука (редко), густера, плотва",
@@ -236,23 +253,6 @@
     "lng": 36.736141,
     "yandex": "https://yandex.ru/maps/?pt=36.736141,56.329291&z=16&l=map",
     "photo": "https://drive.google.com/file/d/1hJtwvpv0NUOmz4dWsQ9VloIUQ0YxVvFf/view?usp=drive_link"
-  },
-  {
-    "id": 15,
-    "name": "р. Сестра под мостом ведущего в городок",
-    "water_type": "Река",
-    "fish": "Окушок, плотва, пескарь",
-    "best_time": "Утро",
-    "depth_relief": "Малая река",
-    "tackle": "Спиннинг мормышка, боковой кивок",
-    "bait": "Мормышка, опарыш",
-    "season": "Лето-Осень",
-    "status": "Средне",
-    "notes": "Много растительности на суше",
-    "lat": 56.39075,
-    "lng": 36.694816,
-    "yandex": "https://yandex.ru/maps/?pt=36.694816,56.39075&z=16&l=map",
-    "photo": null
   },
   {
     "id": 16,
@@ -273,19 +273,19 @@
   },
   {
     "id": 17,
-    "name": "Пруд в Опалево",
-    "water_type": "Пруд",
-    "fish": "Карась, ротан",
-    "best_time": "Раннее утро",
-    "depth_relief": "Постоянно стоячая вода",
-    "tackle": "Поплавок",
-    "bait": "Опарыш",
-    "season": "Весна-Лето",
-    "status": "Средне",
-    "notes": "Маленькие размеры рыбы, но часто клюют, также немного труднодоступные места",
-    "lat": 56.366889,
-    "lng": 36.696368,
-    "yandex": "https://yandex.ru/maps/?pt=36.696368,56.366889&z=16&l=map",
-    "photo": "https://drive.google.com/file/d/1UnyrrndMwZ7yMY3sD2vy7gZj6QnjGRRv/view?usp=drive_link"
+    "name": "р. Шоша в д. Безбородово",
+    "water_type": "Река",
+    "fish": "Плотва, окунь, щука, уклейка, лещ, подлещик",
+    "best_time": "День",
+    "depth_relief": "Нестандартное течение",
+    "tackle": "Спиннинг, живцовка, поплавок",
+    "bait": "Живец, силикон, блёсна, вертушки, мотыль",
+    "season": "С марта до октября",
+    "status": "ТОП",
+    "notes": "Если забыл удочку, в старой лодке можно иногда найти старый спиннинг (проверено)",
+    "lat": 56.378766,
+    "lng": 36.821173,
+    "yandex": "https://yandex.ru/maps/?pt=36.821173,56.378766&z=16&l=map",
+    "photo": null
   }
 ]
