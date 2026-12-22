@@ -79,9 +79,9 @@
     "season": "Весна–Осень",
     "status": "Разведка",
     "notes": "По отзывам местных рыболовов — точка по судаку.",
-    "lat": 56.118669,
-    "lng": 36.613025,
-    "yandex": "https://yandex.ru/maps/?pt=36.613025,56.118669&z=16&l=map",
+    "lat": 56.426928,
+    "lng": 36.523987,
+    "yandex": "https://yandex.ru/maps/?pt=36.523987,56.426928&z=16&l=map",
     "photo": null
   },
   {
@@ -113,9 +113,9 @@
     "season": "Май–Сентябрь",
     "status": "Средне",
     "notes": "К северу от Клина; Бушуй — западная часть торфяника (поворот на Туркмен).",
-    "lat": 56.44912,
-    "lng": 36.736414,
-    "yandex": "https://yandex.ru/maps/?pt=36.736414,56.44912&z=16&l=map",
+    "lat": 56.118669,
+    "lng": 36.613025,
+    "yandex": "https://yandex.ru/maps/?pt=36.613025,56.118669&z=16&l=map",
     "photo": null
   },
   {
@@ -130,9 +130,9 @@
     "season": "Весна–Осень",
     "status": "Разведка",
     "notes": "Живописные лесные места, тихая спокойная рыбалка. Достаточно далеко от Солнечногорского района, но место очень живописное",
-    "lat": 56.128784,
-    "lng": 36.947908,
-    "yandex": "https://yandex.ru/maps/?pt=36.947908,56.128784&z=16&l=map",
+    "lat": 56.44912,
+    "lng": 36.736414,
+    "yandex": "https://yandex.ru/maps/?pt=36.736414,56.44912&z=16&l=map",
     "photo": "https://drive.google.com/file/d/19HUTU35OMkdDP9UYio9cibhnJnUQ7a3H/view?usp=drive_link"
   },
   {
@@ -147,9 +147,9 @@
     "season": "Май–Сентябрь",
     "status": "Разведка",
     "notes": "Малый прудик, но хорош для тихой рыбалки",
-    "lat": 56.165215,
-    "lng": 36.7818,
-    "yandex": "https://yandex.ru/maps/?pt=36.7818,56.165215&z=16&l=map",
+    "lat": 56.128784,
+    "lng": 36.947908,
+    "yandex": "https://yandex.ru/maps/?pt=36.947908,56.128784&z=16&l=map",
     "photo": null
   },
   {
@@ -164,9 +164,9 @@
     "season": "Весна–Осень",
     "status": "Разведка",
     "notes": "Бесплатный карьер в Клинском районе.",
-    "lat": 56.386849,
-    "lng": 36.685953,
-    "yandex": "https://yandex.ru/maps/?pt=36.685953,56.386849&z=16&l=map",
+    "lat": 56.165215,
+    "lng": 36.7818,
+    "yandex": "https://yandex.ru/maps/?pt=36.7818,56.165215&z=16&l=map",
     "photo": null
   },
   {
@@ -181,9 +181,9 @@
     "season": "Май–Сентябрь",
     "status": "Разведка",
     "notes": "Пара бесплатных прудов в Клинском районе.",
-    "lat": 56.589955,
-    "lng": 36.489863,
-    "yandex": "https://yandex.ru/maps/?pt=36.489863,56.589955&z=16&l=map",
+    "lat": 56.386849,
+    "lng": 36.685953,
+    "yandex": "https://yandex.ru/maps/?pt=36.685953,56.386849&z=16&l=map",
     "photo": null
   },
   {
@@ -198,9 +198,9 @@
     "season": "Весна–Осень",
     "status": "ТОП",
     "notes": "Интересна для ходовой рыбалки.",
-    "lat": 56.378766,
-    "lng": 36.821173,
-    "yandex": "https://yandex.ru/maps/?pt=36.821173,56.378766&z=16&l=map",
+    "lat": 56.589955,
+    "lng": 36.489863,
+    "yandex": "https://yandex.ru/maps/?pt=36.489863,56.589955&z=16&l=map",
     "photo": "https://drive.google.com/file/d/1-tvMKcE9R08rEJJuVBs2ocw4Uz6PeU9j/view?usp=drive_link"
   },
   {
@@ -215,9 +215,9 @@
     "season": "С марта до октября",
     "status": "ТОП",
     "notes": "Если забыл удочку, в старой лодке можно иногда найти старый спиннинг (проверено)",
-    "lat": 56.366889,
-    "lng": 36.696368,
-    "yandex": "https://yandex.ru/maps/?pt=36.696368,56.366889&z=16&l=map",
+    "lat": 56.378766,
+    "lng": 36.821173,
+    "yandex": "https://yandex.ru/maps/?pt=36.821173,56.378766&z=16&l=map",
     "photo": null
   },
   {
@@ -283,9 +283,9 @@
     "season": "Весна-Лето",
     "status": "Средне",
     "notes": "Маленькие размеры рыбы, но часто клюют, также немного труднодоступные места",
-    "lat": 56.39075,
-    "lng": 36.694816,
-    "yandex": "https://yandex.ru/maps/?pt=36.694816,56.39075&z=16&l=map",
+    "lat": 56.366889,
+    "lng": 36.696368,
+    "yandex": "https://yandex.ru/maps/?pt=36.696368,56.366889&z=16&l=map",
     "photo": "https://drive.google.com/file/d/1UnyrrndMwZ7yMY3sD2vy7gZj6QnjGRRv/view?usp=drive_link"
   }
 ]
