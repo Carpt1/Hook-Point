@@ -17,17 +17,17 @@ const satLayer = L.tileLayer(
 
 L.control.layers({ 'Схема': osmLayer, 'Спутник': satLayer }).addTo(map);
 
-const markersLayer = L.layerGroup().addTo(map);
-let allSpots = [];
+function normalizeStatus(status = '') {
+  return String(status).trim().toLowerCase().replaceAll('ё', 'е');
+}
 
 function getStatusStyle(status = '') {
-  const s = status.trim().toLowerCase();
+  const s = normalizeStatus(status);
   if (s === 'топ') return { color: '#16a34a', badgeClass: 'badge-top' };
   if (s === 'средне') return { color: '#2563eb', badgeClass: 'badge-mid' };
   if (s === 'слабо') return { color: '#ea580c', badgeClass: 'badge-low' };
   return { color: '#64748b', badgeClass: 'badge-scout' };
 }
-
 function createDotIcon(color) {
   return L.divIcon({
     className: '',
@@ -38,9 +38,14 @@ function createDotIcon(color) {
   });
 }
 
-function renderSpots() {
-  const query = document.getElementById('searchInput').value.trim().toLowerCase();
-  const statusFilter = document.getElementById('statusFilter').value;
+const filtered = allSpots.filter(spot => {
+    const spotStatus = normalizeStatus(spot.status);
+    const selectedStatus = normalizeStatus(statusFilter);
+    const matchesStatus = statusFilter === 'all' || spotStatus === selectedStatus;
+    const text = `${spot.name || ''} ${spot.fish || ''} ${spot.water_type || ''} ${spot.notes || ''}`.toLowerCase();
+    const matchesQuery = !query || text.includes(query);
+    return matchesStatus && matchesQuery;
+  });
 
   markersLayer.clearLayers();
 
