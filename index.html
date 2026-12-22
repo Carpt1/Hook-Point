@@ -6,15 +6,126 @@
   <title>Карта рыбалки — Клинский район</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    body, html { margin: 0; padding: 0; height: 100%; font-family: system-ui, sans-serif; }
-    #map { width: 100%; height: 100vh; }
-    .popup-links { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
-    .popup-links a { text-decoration: none; background: #2563eb; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
-    .popup-links a.photo-btn { background: #16a34a; }
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #map {
+      width: 100%;
+      height: 100vh;
+    }
+    /* Панель фильтров */
+    .controls-panel {
+      position: absolute;
+      top: 12px;
+      left: 52px;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 10px 12px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      max-width: calc(100vw - 80px);
+    }
+    .controls-panel input,
+    .controls-panel select,
+    .controls-panel button {
+      font-size: 13px;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .controls-panel button {
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+    .controls-panel button:hover {
+      background: #115e59;
+    }
+    .count-badge {
+      font-size: 12px;
+      color: #475569;
+      font-weight: 600;
+    }
+    /* Карточка точки */
+    .popup-card {
+      min-width: 220px;
+      max-width: 280px;
+      line-height: 1.4;
+      font-size: 13px;
+    }
+    .popup-card h3 {
+      margin: 0 0 6px 0;
+      font-size: 15px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .badge-top { background: #16a34a; }
+    .badge-mid { background: #2563eb; }
+    .badge-low { background: #ea580c; }
+    .badge-scout { background: #64748b; }
+    .popup-card p {
+      margin: 3px 0;
+    }
+    .popup-links {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .popup-links a {
+      text-decoration: none;
+      background: #2563eb;
+      color: #fff;
+      padding: 5px 9px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+    .popup-links a.photo-btn {
+      background: #16a34a;
+    }
+    /* Цветные круглые маркеры */
+    .dot-marker {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.45);
+    }
   </style>
 </head>
 <body>
+
+  <div class="controls-panel">
+    <input type="text" id="searchInput" placeholder="Поиск: рыба, место..." />
+    <select id="statusFilter">
+      <option value="all">Все статусы</option>
+      <option value="ТОП">ТОП</option>
+      <option value="Средне">Средне</option>
+      <option value="Слабо">Слабо</option>
+      <option value="Разведка">Разведка</option>
+    </select>
+    <button id="locateBtn" type="button">Где я</button>
+    <span class="count-badge" id="countBadge">0 точек</span>
+  </div>
+
   <div id="map"></div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js"></script>
 </body>
