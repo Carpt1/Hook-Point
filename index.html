@@ -43,7 +43,6 @@
       z-index: 1;
     }
 
-    /* Тёмная подгонка контролов Leaflet */
     .leaflet-control-zoom,
     .leaflet-control-layers {
       border: 1px solid var(--border) !important;
@@ -77,7 +76,6 @@
     }
     .leaflet-control-attribution a { color: #cbd5e1 !important; }
 
-    /* Верхняя плавающая панель */
     .top-bar {
       position: fixed;
       top: 12px;
@@ -142,16 +140,15 @@
     .icon-btn:active { transform: scale(0.97); }
     .icon-btn.hidden { display: none; }
 
-    /* Чипсы фильтров */
     .chips-row {
       pointer-events: auto;
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding-bottom: 2px;
-      scrollbar-width: none;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
     }
-    .chips-row::-webkit-scrollbar { display: none; }
 
     .chip {
       display: inline-flex;
@@ -183,11 +180,10 @@
       border-radius: 50%;
     }
 
-    /* Плавающие кнопки справа внизу */
     .fab-stack {
       position: fixed;
       right: 12px;
-      bottom: 126px;
+      bottom: 138px;
       z-index: 900;
       display: flex;
       flex-direction: column;
@@ -216,7 +212,6 @@
     .fab:hover { background: rgba(30, 39, 49, 0.95); }
     .fab:active { transform: scale(0.95); }
 
-    /* Маркеры */
     .dot-marker {
       width: 20px;
       height: 20px;
@@ -240,7 +235,6 @@
       opacity: 0.9;
     }
 
-    /* Боковая/нижняя карточка точки */
     .drawer {
       position: fixed;
       top: 12px;
@@ -439,7 +433,6 @@
     }
     .local-note:focus { border-color: rgba(255, 255, 255, 0.32); }
 
-    /* Нижняя лента точек */
     .strip-wrap {
       position: fixed;
       left: 12px;
@@ -451,9 +444,13 @@
       gap: 6px;
       pointer-events: none;
     }
-    .strip-toggle {
+    .strip-header {
       pointer-events: auto;
-      align-self: flex-start;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .strip-toggle {
       background: var(--bg-glass);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -466,15 +463,41 @@
       cursor: pointer;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
     }
+    .strip-nav {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      width: 30px;
+      height: 28px;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    .strip-nav:hover { background: rgba(30, 39, 49, 0.95); }
+
     .spots-strip {
       pointer-events: auto;
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding: 2px 2px 4px;
-      scrollbar-width: none;
+      padding: 2px 2px 8px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+      cursor: grab;
     }
-    .spots-strip::-webkit-scrollbar { display: none; }
+    .spots-strip:active { cursor: grabbing; }
+    .spots-strip::-webkit-scrollbar { height: 6px; }
+    .spots-strip::-webkit-scrollbar-track { background: transparent; }
+    .spots-strip::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.26);
+      border-radius: 999px;
+    }
+    .spots-strip::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.42);
+    }
     .strip-wrap.collapsed .spots-strip { display: none; }
 
     .mini-card {
@@ -526,7 +549,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Адаптив под телефон */
     @media (max-width: 720px) {
       .top-bar {
         left: 12px;
@@ -581,7 +603,11 @@
   </div>
 
   <div class="strip-wrap" id="stripWrap">
-    <button class="strip-toggle" id="stripToggle" type="button">▾ Список точек</button>
+    <div class="strip-header">
+      <button class="strip-toggle" id="stripToggle" type="button">▾ Список точек</button>
+      <button class="strip-nav" id="stripPrev" type="button" title="Назад">‹</button>
+      <button class="strip-nav" id="stripNext" type="button" title="Вперёд">›</button>
+    </div>
     <div class="spots-strip" id="spotsStrip"></div>
   </div>
 
