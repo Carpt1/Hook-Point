@@ -1,28 +1,135 @@
+// Центрируем карту на Клинском районе
 const map = L.map('map').setView([56.39, 36.70], 11);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+// Слои: Схема и Спутник
+const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; OpenStreetMap contributors'
 }).addTo(map);
 
+const satLayer = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {
+    maxZoom: 18,
+    attribution: 'Tiles &copy; Esri'
+  }
+);
+
+L.control.layers({ 'Схема': osmLayer, 'Спутник': satLayer }).addTo(map);
+
+const markersLayer = L.layerGroup().addTo(map);
+let allSpots = [];
+
+function getStatusStyle(status = '') {
+  const s = status.trim().toLowerCase();
+  if (s === 'топ') return { color: '#16a34a', badgeClass: 'badge-top' };
+  if (s === 'средне') return { color: '#2563eb', badgeClass: 'badge-mid' };
+  if (s === 'слабо') return { color: '#ea580c', badgeClass: 'badge-low' };
+  return { color: '#64748b', badgeClass: 'badge-scout' };
+}
+
+function createDotIcon(color) {
+  return L.divIcon({
+    className: '',
+    html: `<div class="dot-marker" style="background:${color}"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+    popupAnchor: [0, -10]
+  });
+}
+
+function renderSpots() {
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  const statusFilter = document.getElementById('statusFilter').value;
+
+  markersLayer.clearLayers();
+
+  const filtered = allSpots.filter(spot => {
+    const matchesStatus = statusFilter === 'all' || (spot.status || '') === statusFilter;
+    const text = `${spot.name || ''} ${spot.fish || ''} ${spot.water_type || ''} ${spot.notes || ''}`.toLowerCase();
+    const matchesQuery = !query || text.includes(query);
+    return matchesStatus && matchesQuery;
+  });
+
+  filtered.forEach(spot => {
+    if (spot.lat == null || spot.lng == null) return;
+
+    const { color, badgeClass } = getStatusStyle(spot.status);
+    const marker = L.marker([spot.lat, spot.lng], { icon: createDotIcon(color) }).addTo(markersLayer);
+
+    const statusBadge = spot.status ? `<span class="badge ${badgeClass}">${spot.status}</span>` : '';
+    const waterLine = spot.water_type ? `<p><b>Водоём:</b> ${spot.water_type}</p>` : '';
+    const fishLine = spot.fish ? `<p><b>Рыба:</b> ${spot.fish}</p>` : '';
+    const timeLine = spot.best_time ? `<p><b>Клёв:</b> ${spot.best_time}</p>` : '';
+    const tackleLine = spot.tackle ? `<p><b>Снасти:</b> ${spot.tackle}</p>` : '';
+    const baitLine = spot.bait ? `<p><b>Наживки:</b> ${spot.bait}</p>` : '';
+    const seasonLine = spot.season ? `<p><b>Сезон:</b> ${spot.season}</p>` : '';
+    const notesLine = spot.notes ? `<p><b>Заметки:</b> ${spot.notes}</p>` : '';
+
+    const yandexUrl = spot.yandex || `https://yandex.ru/maps/?pt=${spot.lng},${spot.lat}&z=16&l=map`;
+    const yandexBtn = `<a href="${yandexUrl}" target="_blank">Яндекс Карты</a>`;
+    const photoBtn = spot.photo ? `<a href="${spot.photo}" target="_blank" class="photo-btn">Фото места</a>` : '';
+
+    const popupHtml = `
+      <div class="popup-card">
+        <h3>${spot.name}</h3>
+        ${statusBadge}
+        ${waterLine}
+        ${fishLine}
+        ${timeLine}
+        ${tackleLine}
+        ${baitLine}
+        ${seasonLine}
+        ${notesLine}
+        <p style="color:#64748b;font-size:11px;margin-top:4px">${spot.lat}, ${spot.lng}</p>
+        <div class="popup-links">
+          ${yandexBtn}
+          ${photoBtn}
+        </div>
+      </div>
+    `;
+
+    marker.bindPopup(popupHtml);
+  });
+
+  document.getElementById('countBadge').textContent = `${filtered.length} точек`;
+}
+
+// Загружаем точки из spots.json
 fetch('spots.json')
   .then(r => r.json())
   .then(spots => {
-    spots.forEach(spot => {
-      const photoBtn = spot.photo ? `<a href="${spot.photo}" target="_blank" class="photo-btn">Фото места</a>` : '';
-      const yandexBtn = spot.yandex ? `<a href="${spot.yandex}" target="_blank">Яндекс Карты</a>` : '';
-      const notesHtml = spot.notes ? `<p><b>Заметки:</b> ${spot.notes}</p>` : '';
-
-      L.marker([spot.lat, spot.lng])
-        .addTo(map)
-        .bindPopup(`
-          <div>
-            <h3 style="margin:0 0 6px">${spot.name}</h3>
-            <p style="margin:4px 0"><code>${spot.lat}, ${spot.lng}</code></p>
-            ${notesHtml}
-            <div class="popup-links">${yandexBtn}${photoBtn}</div>
-          </div>
-        `);
-    });
+    allSpots = spots;
+    renderSpots();
   })
-  .catch(() => alert('Не удалось загрузить spots.json'));
+  .catch(err => {
+    console.error('Ошибка загрузки spots.json:', err);
+    alert('Не удалось загрузить spots.json');
+  });
+
+document.getElementById('searchInput').addEventListener('input', renderSpots);
+document.getElementById('statusFilter').addEventListener('change', renderSpots);
+
+// Кнопка «Где я»
+let userCircle = null;
+document.getElementById('locateBtn').addEventListener('click', () => {
+  if (!navigator.geolocation) {
+    alert('Геолокация не поддерживается браузером');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const { latitude, longitude } = pos.coords;
+      if (userCircle) map.removeLayer(userCircle);
+      userCircle = L.circleMarker([latitude, longitude], {
+        radius: 8,
+        color: '#fff',
+        weight: 2,
+        fillColor: '#0ea5e9',
+        fillOpacity: 1
+      }).addTo(map).bindPopup('Вы здесь').openPopup();
+      map.setView([latitude, longitude], 14);
+    },
+    () => alert('Не удалось определить местоположение')
+  );
+});
