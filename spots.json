@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Точка 1",
+    "lat": 56.589931,
+    "lng": 36.489852,
+    "photo": "https://drive.google.com/file/d/1XIUDb5VqtEvkrL7txo_dVQVImqnsGidu/view?usp=drive_link",
+    "yandex": "https://yandex.ru/maps/?pt=36.489852,56.589931&z=16&l=map",
+    "notes": ""
+  },
+  {
+    "name": "Точка 2",
+    "lat": 56.390762,
+    "lng": 36.694762,
+    "photo": "",
+    "yandex": "https://yandex.ru/maps/?pt=36.694762,56.390762&z=16&l=map",
+    "notes": ""
+  },
+  {
+    "name": "Точка 3",
+    "lat": 56.366865,
+    "lng": 36.696400,
+    "photo": "",
+    "yandex": "https://yandex.ru/maps/?pt=36.696400,56.366865&z=16&l=map",
+    "notes": ""
+  },
+  {
+    "name": "Точка 4",
+    "lat": 56.388212,
+    "lng": 36.666138,
+    "photo": "",
+    "yandex": "https://yandex.ru/maps/?pt=36.666138,56.388212&z=16&l=map",
+    "notes": ""
+  },
+  {
+    "name": "Точка 5",
+    "lat": 56.378668,
+    "lng": 36.821050,
+    "photo": "",
+    "yandex": "https://yandex.ru/maps/?pt=36.821050,56.378668&z=16&l=map",
+    "notes": ""
+  }
+]

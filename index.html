@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Карта рыбалки — Клинский район</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; font-family: system-ui, sans-serif; }
+    #map { width: 100%; height: 100vh; }
+    .popup-links { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .popup-links a { text-decoration: none; background: #2563eb; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+    .popup-links a.photo-btn { background: #16a34a; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
