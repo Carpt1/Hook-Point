@@ -28,7 +28,6 @@ let activeSpotId = null;
 let userCoords = null;
 let userCircle = null;
 
-// Состояние фильтров
 const state = {
   query: '',
   status: 'all',
@@ -36,7 +35,6 @@ const state = {
   onlyPhoto: false
 };
 
-// Локальные заметки и отметки «Был» (в localStorage)
 const STORAGE_KEY = 'klin_fishing_local_v1';
 function loadLocal() {
   try {
@@ -70,7 +68,6 @@ function escapeHtml(val = '') {
     .replaceAll('"', '&quot;');
 }
 
-// Расстояние по прямой (км)
 function distanceKm(lat1, lng1, lat2, lng2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -140,7 +137,6 @@ function renderSpots() {
     markerById.set(spot.id, marker);
   });
 
-  // Обновляем счётчик и кнопку сброса
   document.getElementById('countBadge').textContent = `${filteredSpots.length} / ${allSpots.length}`;
   const hasFilters = state.query || state.status !== 'all' || state.water !== 'all' || state.onlyPhoto;
   document.getElementById('resetBtn').classList.toggle('hidden', !hasFilters);
@@ -297,7 +293,6 @@ function fitAll() {
   map.fitBounds(bounds, { padding: [70, 70], maxZoom: 13 });
 }
 
-// События UI
 document.getElementById('searchInput').addEventListener('input', e => {
   state.query = e.target.value;
   renderSpots();
@@ -352,7 +347,30 @@ document.getElementById('stripToggle').addEventListener('click', e => {
   e.currentTarget.textContent = collapsed ? '▸ Список точек' : '▾ Список точек';
 });
 
-// Кнопка «Где я»
+const stripEl = document.getElementById('spotsStrip');
+document.getElementById('stripPrev').addEventListener('click', () => {
+  stripEl.scrollBy({ left: -440, behavior: 'smooth' });
+});
+document.getElementById('stripNext').addEventListener('click', () => {
+  stripEl.scrollBy({ left: 440, behavior: 'smooth' });
+});
+
+let isDraggingStrip = false;
+let dragStartX = 0;
+let dragStartScroll = 0;
+stripEl.addEventListener('mousedown', e => {
+  if (e.target.closest('.mini-card')) return;
+  isDraggingStrip = true;
+  dragStartX = e.pageX;
+  dragStartScroll = stripEl.scrollLeft;
+});
+window.addEventListener('mouseup', () => { isDraggingStrip = false; });
+stripEl.addEventListener('mousemove', e => {
+  if (!isDraggingStrip) return;
+  e.preventDefault();
+  stripEl.scrollLeft = dragStartScroll - (e.pageX - dragStartX) * 1.2;
+});
+
 document.getElementById('locateBtn').addEventListener('click', () => {
   if (!navigator.geolocation) {
     alert('Геолокация не поддерживается браузером');
@@ -377,12 +395,10 @@ document.getElementById('locateBtn').addEventListener('click', () => {
   );
 });
 
-// Закрытие карточки по Esc
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && activeSpotId !== null) closeDrawer();
 });
 
-// Загрузка spots.json
 fetch('spots.json')
   .then(r => r.json())
   .then(spots => {
