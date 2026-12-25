@@ -97,7 +97,6 @@ function applyCamera(persist = true) {
   const tiltDeg = is3D ? 36 : 0;
   const tiltRad = (tiltDeg * Math.PI) / 180;
 
-  // Компенсация масштаба, чтобы углы не вылезали за экран при наклоне и повороте
   const rotScale = Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad));
   const tiltScale = is3D ? 1 / Math.cos(tiltRad) : 1;
   const scale = Math.max(1.08, Math.min(1.65, rotScale * 0.78 * tiltScale));
@@ -161,6 +160,30 @@ compassBtn.addEventListener('pointerup', () => {
 });
 compassBtn.addEventListener('pointercancel', finishCompassDrag);
 
+// --- Лайтбокс для фото ---
+const lightbox = document.getElementById('photoLightbox');
+const lightboxImg = document.getElementById('lightboxImg');
+const lightboxClose = document.getElementById('lightboxClose');
+
+function openLightbox(src, alt = '') {
+  if (!src) return;
+  lightboxImg.src = src;
+  lightboxImg.alt = alt;
+  lightbox.classList.add('open');
+  lightbox.setAttribute('aria-hidden', 'false');
+}
+
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  lightbox.setAttribute('aria-hidden', 'true');
+  lightboxImg.src = '';
+}
+
+lightboxClose.addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', e => {
+  if (e.target === lightbox) closeLightbox();
+});
+
 // --- Утилиты ---
 function normalize(str = '') {
   return String(str).trim().toLowerCase().replaceAll('ё', 'е');
@@ -189,6 +212,16 @@ function safeUrl(url, fallback) {
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
   } catch {}
   return fallback;
+}
+
+function toEmbeddablePhotoUrl(url) {
+  const safe = safeUrl(url, '');
+  if (!safe) return '';
+  const match = safe.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+  if (match && match[1]) {
+    return `https://drive.google.com/thumbnail?id=${encodeURIComponent(match[1])}&sz=w1200`;
+  }
+  return safe;
 }
 
 function distanceKm(lat1, lng1, lat2, lng2) {
@@ -333,6 +366,7 @@ function openSpot(id, fly = false) {
   const fallbackYandex = `https://yandex.ru/maps/?pt=${spot.lng},${spot.lat}&z=16&l=map`;
   const yandexUrl = safeUrl(spot.yandex, fallbackYandex);
   const photoUrl = spot.photo ? safeUrl(spot.photo, '') : '';
+  const embedPhotoUrl = toEmbeddablePhotoUrl(spot.photo);
   const saved = localNotes[spot.id] || { visited: false, note: '' };
 
   const infoItems = [
@@ -356,9 +390,25 @@ function openSpot(id, fly = false) {
     .join('');
 
   document.getElementById('drawerBody').innerHTML = `
+    ${photoUrl ? `
+      <div class="spot-photo-wrap" id="spotPhotoWrap">
+        <img
+          class="spot-photo-img"
+          src="${escapeHtml(embedPhotoUrl)}"
+          alt="${escapeHtml(spot.name)}"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        />
+        <div class="spot-photo-fallback">
+          <span>Не удалось загрузить превью с диска</span>
+          <a class="action-btn photo" href="${escapeHtml(photoUrl)}" target="_blank" rel="noopener noreferrer">Открыть на Диске ↗</a>
+        </div>
+      </div>
+    ` : ''}
+
     <div class="actions-row">
       <a class="action-btn primary ${photoUrl ? '' : 'full'}" href="${escapeHtml(yandexUrl)}" target="_blank" rel="noopener noreferrer">Яндекс Карты ↗</a>
-      ${photoUrl ? `<a class="action-btn photo" href="${escapeHtml(photoUrl)}" target="_blank" rel="noopener noreferrer">Фото места ↗</a>` : ''}
+      ${photoUrl ? `<a class="action-btn photo" href="${escapeHtml(photoUrl)}" target="_blank" rel="noopener noreferrer">Фото в вкладке ↗</a>` : ''}
     </div>
 
     <div class="coords-box">
@@ -376,6 +426,14 @@ function openSpot(id, fly = false) {
       <textarea class="local-note" id="localNoteInput" placeholder="Личная заметка: что сработало, глубина, уровень воды…">${escapeHtml(saved.note || '')}</textarea>
     </div>
   `;
+
+  const photoImg = document.querySelector('#spotPhotoWrap .spot-photo-img');
+  if (photoImg) {
+    photoImg.addEventListener('error', () => {
+      document.getElementById('spotPhotoWrap')?.classList.add('is-error');
+    });
+    photoImg.addEventListener('click', () => openLightbox(embedPhotoUrl, spot.name));
+  }
 
   document.getElementById('copyCoordsBtn').addEventListener('click', async e => {
     const btn = e.currentTarget;
@@ -536,7 +594,13 @@ document.getElementById('locateBtn').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && activeSpotId !== null) closeDrawer();
+  if (e.key === 'Escape') {
+    if (lightbox.classList.contains('open')) {
+      closeLightbox();
+    } else if (activeSpotId !== null) {
+      closeDrawer();
+    }
+  }
 });
 
 fetch('spots.json')
