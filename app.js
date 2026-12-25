@@ -36,18 +36,132 @@ const state = {
 };
 
 const STORAGE_KEY = 'klin_fishing_local_v1';
-function loadLocal() {
+const THEME_KEY = 'klin_fishing_theme_v1';
+const CAMERA_KEY = 'klin_fishing_camera_v1';
+
+function loadJson(key, fallback = {}) {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
   } catch {
-    return {};
+    return fallback;
   }
 }
-function saveLocal(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
-let localNotes = loadLocal();
 
+function saveJson(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // Игнорируем ошибки квоты / приватного режима
+  }
+}
+
+let localNotes = loadJson(STORAGE_KEY, {});
+
+// --- Тема (auto / dark / light) ---
+const THEME_ORDER = ['auto', 'dark', 'light'];
+const THEME_LABELS = { auto: 'Авто', dark: 'Тёмная', light: 'Светлая' };
+let currentTheme = THEME_ORDER.includes(localStorage.getItem(THEME_KEY))
+  ? localStorage.getItem(THEME_KEY)
+  : 'auto';
+
+const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme(theme) {
+  currentTheme = theme;
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {}
+  const resolved = theme === 'auto' ? (mediaQuery.matches ? 'dark' : 'light') : theme;
+  document.documentElement.dataset.theme = resolved;
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.textContent = `Тема: ${THEME_LABELS[theme]}`;
+}
+
+applyTheme(currentTheme);
+mediaQuery.addEventListener('change', () => {
+  if (currentTheme === 'auto') applyTheme('auto');
+});
+
+// --- Камера: поворот (компас) и 2D/3D наклон ---
+const mapViewport = document.getElementById('mapViewport');
+const compassBtn = document.getElementById('compassBtn');
+const compassDegEl = document.getElementById('compassDeg');
+const mode3dBtn = document.getElementById('mode3dBtn');
+
+const savedCamera = loadJson(CAMERA_KEY, { bearing: 0, is3D: false });
+let bearing = Number.isFinite(savedCamera.bearing) ? ((savedCamera.bearing % 360) + 360) % 360 : 0;
+let is3D = Boolean(savedCamera.is3D);
+
+function applyCamera(persist = true) {
+  const rad = (bearing * Math.PI) / 180;
+  const tiltDeg = is3D ? 36 : 0;
+  const tiltRad = (tiltDeg * Math.PI) / 180;
+
+  // Компенсация масштаба, чтобы углы не вылезали за экран при наклоне и повороте
+  const rotScale = Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad));
+  const tiltScale = is3D ? 1 / Math.cos(tiltRad) : 1;
+  const scale = Math.max(1.08, Math.min(1.65, rotScale * 0.78 * tiltScale));
+
+  mapViewport.style.setProperty('--map-bearing', `${bearing.toFixed(1)}deg`);
+  mapViewport.style.setProperty('--map-tilt', `${tiltDeg}deg`);
+  mapViewport.style.setProperty('--map-scale', is3D || Math.abs(bearing) > 0.5 ? scale.toFixed(3) : '1');
+  mapViewport.classList.toggle('mode-3d', is3D);
+
+  mode3dBtn.classList.toggle('active', is3D);
+  mode3dBtn.textContent = is3D ? '2D' : '3D';
+  compassDegEl.textContent = `${Math.round(bearing)}°`;
+
+  if (persist) saveJson(CAMERA_KEY, { bearing, is3D });
+  requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+}
+
+applyCamera(false);
+
+mode3dBtn.addEventListener('click', () => {
+  is3D = !is3D;
+  applyCamera(true);
+});
+
+let compassDragActive = false;
+let compassMoved = false;
+let compassStartX = 0;
+let compassStartBearing = 0;
+
+compassBtn.addEventListener('pointerdown', e => {
+  compassDragActive = true;
+  compassMoved = false;
+  compassStartX = e.clientX;
+  compassStartBearing = bearing;
+  compassBtn.setPointerCapture(e.pointerId);
+  mapViewport.classList.add('rotating');
+});
+
+compassBtn.addEventListener('pointermove', e => {
+  if (!compassDragActive) return;
+  const dx = e.clientX - compassStartX;
+  if (Math.abs(dx) > 4) compassMoved = true;
+  bearing = (((compassStartBearing + dx * 0.8) % 360) + 360) % 360;
+  applyCamera(false);
+});
+
+function finishCompassDrag() {
+  if (!compassDragActive) return;
+  compassDragActive = false;
+  mapViewport.classList.remove('rotating');
+  saveJson(CAMERA_KEY, { bearing, is3D });
+}
+
+compassBtn.addEventListener('pointerup', () => {
+  const wasClick = !compassMoved;
+  finishCompassDrag();
+  if (wasClick) {
+    bearing = 0;
+    applyCamera(true);
+  }
+});
+compassBtn.addEventListener('pointercancel', finishCompassDrag);
+
+// --- Утилиты ---
 function normalize(str = '') {
   return String(str).trim().toLowerCase().replaceAll('ё', 'е');
 }
@@ -65,7 +179,16 @@ function escapeHtml(val = '') {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function safeUrl(url, fallback) {
+  try {
+    const parsed = new URL(String(url));
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+  } catch {}
+  return fallback;
 }
 
 function distanceKm(lat1, lng1, lat2, lng2) {
@@ -162,7 +285,7 @@ function renderStrip() {
       const visitedMark = localNotes[spot.id]?.visited ? '✓ ' : '';
 
       return `
-        <div class="mini-card ${isActive ? 'active' : ''}" data-id="${spot.id}">
+        <div class="mini-card ${isActive ? 'active' : ''}" data-id="${escapeHtml(spot.id)}">
           <div class="mini-top">
             <span class="mini-status" style="color:${color}">${escapeHtml(label)}</span>
             <span class="mini-sub">${escapeHtml(dist)}${spot.photo ? ' · 📷' : ''}</span>
@@ -176,6 +299,7 @@ function renderStrip() {
 
   strip.querySelectorAll('.mini-card[data-id]').forEach(card => {
     card.addEventListener('click', () => {
+      if (stripDragged) return;
       const id = Number(card.dataset.id);
       openSpot(id, true);
     });
@@ -203,10 +327,12 @@ function openSpot(id, fly = false) {
   document.getElementById('drawerMeta').innerHTML = `
     <span class="badge ${badgeClass}">${escapeHtml(label)}</span>
     ${spot.water_type ? `<span class="badge badge-muted">${escapeHtml(spot.water_type)}</span>` : ''}
-    ${distText ? `<span class="badge badge-muted">~${distText}</span>` : ''}
+    ${distText ? `<span class="badge badge-muted">~${escapeHtml(distText)}</span>` : ''}
   `;
 
-  const yandexUrl = spot.yandex || `https://yandex.ru/maps/?pt=${spot.lng},${spot.lat}&z=16&l=map`;
+  const fallbackYandex = `https://yandex.ru/maps/?pt=${spot.lng},${spot.lat}&z=16&l=map`;
+  const yandexUrl = safeUrl(spot.yandex, fallbackYandex);
+  const photoUrl = spot.photo ? safeUrl(spot.photo, '') : '';
   const saved = localNotes[spot.id] || { visited: false, note: '' };
 
   const infoItems = [
@@ -222,7 +348,7 @@ function openSpot(id, fly = false) {
     .map(
       ([lbl, val]) => `
         <div class="info-item">
-          <div class="info-label">${lbl}</div>
+          <div class="info-label">${escapeHtml(lbl)}</div>
           <div class="info-val">${escapeHtml(val)}</div>
         </div>
       `
@@ -231,12 +357,12 @@ function openSpot(id, fly = false) {
 
   document.getElementById('drawerBody').innerHTML = `
     <div class="actions-row">
-      <a class="action-btn primary ${spot.photo ? '' : 'full'}" href="${yandexUrl}" target="_blank" rel="noopener">Яндекс Карты ↗</a>
-      ${spot.photo ? `<a class="action-btn photo" href="${spot.photo}" target="_blank" rel="noopener">Фото места ↗</a>` : ''}
+      <a class="action-btn primary ${photoUrl ? '' : 'full'}" href="${escapeHtml(yandexUrl)}" target="_blank" rel="noopener noreferrer">Яндекс Карты ↗</a>
+      ${photoUrl ? `<a class="action-btn photo" href="${escapeHtml(photoUrl)}" target="_blank" rel="noopener noreferrer">Фото места ↗</a>` : ''}
     </div>
 
     <div class="coords-box">
-      <span class="coords-text">${spot.lat}, ${spot.lng}</span>
+      <span class="coords-text">${escapeHtml(spot.lat)}, ${escapeHtml(spot.lng)}</span>
       <button class="icon-btn" id="copyCoordsBtn" type="button">Копировать</button>
     </div>
 
@@ -264,13 +390,13 @@ function openSpot(id, fly = false) {
 
   document.getElementById('visitedCheck').addEventListener('change', e => {
     localNotes[spot.id] = { ...(localNotes[spot.id] || {}), visited: e.target.checked };
-    saveLocal(localNotes);
+    saveJson(STORAGE_KEY, localNotes);
     renderSpots();
   });
 
   document.getElementById('localNoteInput').addEventListener('input', e => {
     localNotes[spot.id] = { ...(localNotes[spot.id] || {}), note: e.target.value };
-    saveLocal(localNotes);
+    saveJson(STORAGE_KEY, localNotes);
   });
 
   const drawer = document.getElementById('spotDrawer');
@@ -292,6 +418,11 @@ function fitAll() {
   const bounds = L.latLngBounds(pts.map(s => [s.lat, s.lng]));
   map.fitBounds(bounds, { padding: [70, 70], maxZoom: 13 });
 }
+
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const next = THEME_ORDER[(THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length];
+  applyTheme(next);
+});
 
 document.getElementById('searchInput').addEventListener('input', e => {
   state.query = e.target.value;
@@ -356,19 +487,28 @@ document.getElementById('stripNext').addEventListener('click', () => {
 });
 
 let isDraggingStrip = false;
+let stripDragged = false;
 let dragStartX = 0;
 let dragStartScroll = 0;
+
 stripEl.addEventListener('mousedown', e => {
-  if (e.target.closest('.mini-card')) return;
   isDraggingStrip = true;
+  stripDragged = false;
   dragStartX = e.pageX;
   dragStartScroll = stripEl.scrollLeft;
 });
-window.addEventListener('mouseup', () => { isDraggingStrip = false; });
+window.addEventListener('mouseup', () => {
+  isDraggingStrip = false;
+  setTimeout(() => { stripDragged = false; }, 0);
+});
 stripEl.addEventListener('mousemove', e => {
   if (!isDraggingStrip) return;
-  e.preventDefault();
-  stripEl.scrollLeft = dragStartScroll - (e.pageX - dragStartX) * 1.2;
+  const delta = e.pageX - dragStartX;
+  if (Math.abs(delta) > 5) {
+    e.preventDefault();
+    stripDragged = true;
+  }
+  stripEl.scrollLeft = dragStartScroll - delta * 1.2;
 });
 
 document.getElementById('locateBtn').addEventListener('click', () => {
@@ -400,9 +540,12 @@ document.addEventListener('keydown', e => {
 });
 
 fetch('spots.json')
-  .then(r => r.json())
+  .then(r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  })
   .then(spots => {
-    allSpots = spots;
+    allSpots = Array.isArray(spots) ? spots : [];
     renderSpots();
     fitAll();
   })
