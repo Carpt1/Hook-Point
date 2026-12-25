@@ -458,6 +458,7 @@ function openSpot(id, fly = false) {
   });
 
   const drawer = document.getElementById('spotDrawer');
+  drawer.classList.toggle('has-photo', Boolean(photoUrl));
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden', 'false');
 }
@@ -465,7 +466,7 @@ function openSpot(id, fly = false) {
 function closeDrawer() {
   activeSpotId = null;
   const drawer = document.getElementById('spotDrawer');
-  drawer.classList.remove('open');
+  drawer.classList.remove('open', 'has-photo');
   drawer.setAttribute('aria-hidden', 'true');
   renderSpots();
 }
