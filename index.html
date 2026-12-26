@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Карта рыбалки — Клинский район</title>
+  <title>Карта рыбалки</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
   <style>
     :root {
       --bg-glass: rgba(15, 20, 25, 0.82);
@@ -26,9 +28,6 @@
       --radius: 14px;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --map-tilt: 0deg;
-      --map-bearing: 0deg;
-      --map-scale: 1;
     }
 
     :root[data-theme="light"] {
@@ -60,38 +59,18 @@
     }
 
     :root[data-theme="light"] html,
-    :root[data-theme="light"] body {
-      background: #e2e8f0;
-    }
+    :root[data-theme="light"] body { background: #e2e8f0; }
 
     .map-viewport {
       position: fixed;
       inset: 0;
       z-index: 1;
       overflow: hidden;
-      perspective: 1200px;
       background: #0f1419;
     }
+    :root[data-theme="light"] .map-viewport { background: #dce3ea; }
 
-    :root[data-theme="light"] .map-viewport {
-      background: #dce3ea;
-    }
-
-    #map {
-      width: 100%;
-      height: 100%;
-      transform-origin: center center;
-      transform:
-        scale(var(--map-scale))
-        rotateX(var(--map-tilt))
-        rotateZ(var(--map-bearing));
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-
-    .map-viewport.rotating #map {
-      transition: none;
-    }
+    #map { width: 100%; height: 100%; }
 
     .leaflet-control-zoom,
     .leaflet-control-layers {
@@ -114,19 +93,30 @@
     }
     .leaflet-control-zoom a:last-child { border-bottom: none !important; }
     .leaflet-control-zoom a:hover { background: var(--bg-chip-hover) !important; }
-    .leaflet-control-layers-expanded {
-      padding: 10px 12px !important;
-      font-size: 13px;
-    }
-    .leaflet-control-layers-toggle {
-      filter: invert(var(--layers-invert)) opacity(0.88);
-    }
+    .leaflet-control-layers-expanded { padding: 10px 12px !important; font-size: 13px; }
+    .leaflet-control-layers-toggle { filter: invert(var(--layers-invert)) opacity(0.88); }
     .leaflet-control-attribution {
       background: var(--bg-glass) !important;
       color: var(--text-muted) !important;
       font-size: 10px !important;
     }
     .leaflet-control-attribution a { color: var(--text) !important; }
+
+    /* Кластеры */
+    .marker-cluster-small,
+    .marker-cluster-medium,
+    .marker-cluster-large {
+      background: rgba(59, 130, 246, 0.35) !important;
+    }
+    .marker-cluster-small div,
+    .marker-cluster-medium div,
+    .marker-cluster-large div {
+      background: rgba(37, 99, 235, 0.92) !important;
+      color: #fff !important;
+      font-weight: 700 !important;
+      font-size: 13px !important;
+      font-family: var(--mono) !important;
+    }
 
     .top-bar {
       position: fixed;
@@ -138,7 +128,7 @@
       flex-direction: column;
       gap: 8px;
       pointer-events: none;
-      max-width: 760px;
+      max-width: 780px;
     }
 
     .search-row {
@@ -201,6 +191,8 @@
       scrollbar-width: thin;
       scrollbar-color: var(--border) transparent;
     }
+    .chips-row::-webkit-scrollbar { height: 6px; }
+    .chips-row::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
     .chip {
       display: inline-flex;
@@ -226,10 +218,13 @@
       border-color: var(--chip-active-bg);
       font-weight: 600;
     }
-    .chip-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
+    .chip-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .chip-sep {
+      width: 1px;
+      align-self: stretch;
+      background: var(--border);
+      margin: 2px 2px;
+      flex-shrink: 0;
     }
 
     .fab-stack {
@@ -272,20 +267,6 @@
       border-color: var(--chip-active-bg);
     }
 
-    .compass-arrow {
-      font-size: 17px;
-      line-height: 1;
-      display: inline-block;
-      transform: rotate(calc(var(--map-bearing) * -1));
-      transition: transform 0.12s linear;
-    }
-    .compass-deg {
-      font-family: var(--mono);
-      font-size: 9px;
-      line-height: 1;
-      opacity: 0.8;
-    }
-
     .dot-marker {
       width: 20px;
       height: 20px;
@@ -293,17 +274,10 @@
       border: 2.5px solid #fff;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
       transition: transform 0.18s ease, box-shadow 0.18s ease;
-      position: relative;
-      transform: rotate(calc(var(--map-bearing) * -1));
     }
-    .map-viewport.mode-3d .dot-marker {
-      box-shadow: 0 10px 16px rgba(0, 0, 0, 0.55);
-    }
-    .dot-marker:hover {
-      transform: rotate(calc(var(--map-bearing) * -1)) scale(1.22);
-    }
+    .dot-marker:hover { transform: scale(1.22); }
     .dot-marker.active {
-      transform: rotate(calc(var(--map-bearing) * -1)) scale(1.32);
+      transform: scale(1.32);
       box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28), 0 4px 16px rgba(0, 0, 0, 0.65);
     }
     .dot-marker.visited::after {
@@ -336,9 +310,7 @@
       overflow: hidden;
     }
     @media (min-width: 721px) {
-      .drawer.has-photo {
-        width: min(540px, calc(100vw - 24px));
-      }
+      .drawer.has-photo { width: min(540px, calc(100vw - 24px)); }
     }
     .drawer.open { transform: translateX(0); }
 
@@ -350,12 +322,7 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .drawer-title {
-      margin: 0;
-      font-size: 17px;
-      line-height: 1.25;
-      font-weight: 700;
-    }
+    .drawer-title { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 700; }
     .close-btn {
       width: 30px;
       height: 30px;
@@ -370,12 +337,7 @@
     }
     .close-btn:hover { background: var(--bg-chip-hover); }
 
-    .drawer-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
+    .drawer-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -390,11 +352,7 @@
     .badge-mid { background: var(--mid); }
     .badge-low { background: var(--low); }
     .badge-scout { background: var(--scout); }
-    .badge-muted {
-      background: var(--bg-chip);
-      color: var(--text);
-      font-weight: 500;
-    }
+    .badge-muted { background: var(--bg-chip); color: var(--text); font-weight: 500; }
 
     .drawer-body {
       padding: 14px 16px 18px;
@@ -408,7 +366,6 @@
     .spot-photo-wrap {
       position: relative;
       margin: -14px -16px 0;
-      border-radius: 0;
       overflow: hidden;
       border-bottom: 1px solid var(--border);
       background: var(--bg-surface-soft);
@@ -459,25 +416,15 @@
       transition: background 0.15s;
     }
     .action-btn:hover { background: var(--bg-chip-hover); }
-    .action-btn.primary {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #fff;
-    }
+    .action-btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
     .action-btn.primary:hover { background: #1d4ed8; }
-    .action-btn.photo {
-      background: #059669;
-      border-color: #059669;
-      color: #fff;
-    }
+    .action-btn.photo { background: #059669; border-color: #059669; color: #fff; }
     .action-btn.photo:hover { background: #047857; }
     .action-btn.full { grid-column: span 2; }
+    .action-btn.nav { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .action-btn.nav:hover { background: #b91c1c; }
 
-    .info-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .info-grid { display: flex; flex-direction: column; gap: 8px; }
     .info-item {
       background: var(--bg-surface-soft);
       border: 1px solid var(--border-soft);
@@ -492,11 +439,7 @@
       margin-bottom: 3px;
       font-weight: 600;
     }
-    .info-val {
-      font-size: 13px;
-      line-height: 1.4;
-      color: var(--text);
-    }
+    .info-val { font-size: 13px; line-height: 1.4; color: var(--text); }
 
     .coords-box {
       display: flex;
@@ -508,11 +451,7 @@
       border-radius: 11px;
       padding: 8px 10px;
     }
-    .coords-text {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--text);
-    }
+    .coords-text { font-family: var(--mono); font-size: 12px; color: var(--text); }
 
     .local-box {
       border-top: 1px solid var(--border);
@@ -639,14 +578,8 @@
       transition: transform 0.14s, border-color 0.14s, background 0.14s;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     }
-    .mini-card:hover {
-      background: var(--bg-card);
-      transform: translateY(-2px);
-    }
-    .mini-card.active {
-      border-color: var(--text);
-      background: var(--bg-card);
-    }
+    .mini-card:hover { background: var(--bg-card); transform: translateY(-2px); }
+    .mini-card.active { border-color: var(--text); background: var(--bg-card); }
     .mini-top {
       display: flex;
       align-items: center;
@@ -676,16 +609,28 @@
       text-overflow: ellipsis;
     }
 
-    @media (max-width: 720px) {
-      .top-bar {
-        left: 12px;
-        right: 12px;
-        top: 10px;
-        max-width: none;
-      }
-      .leaflet-top.leaflet-left { top: 104px; }
-      .leaflet-top.leaflet-right { top: 104px; }
+    .empty-state {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 850;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-muted);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      display: none;
+    }
+    .empty-state.show { display: block; }
 
+    @media (max-width: 720px) {
+      .top-bar { left: 12px; right: 12px; top: 10px; max-width: none; }
+      .leaflet-top.leaflet-left { top: 116px; }
+      .leaflet-top.leaflet-right { top: 116px; }
       .drawer {
         top: auto;
         left: 0;
@@ -693,11 +638,13 @@
         bottom: 0;
         width: 100%;
         max-width: 100%;
-        max-height: 76dvh;
+        max-height: 78dvh;
         border-radius: 20px 20px 0 0;
         transform: translateY(105%);
       }
       .drawer.open { transform: translateY(0); }
+      .fab-stack { bottom: 150px; }
+      .fab-stack.strip-collapsed { bottom: 60px; }
     }
   </style>
 </head>
@@ -717,20 +664,34 @@
       <button class="chip" data-filter="status" data-value="Средне" type="button"><span class="chip-dot" style="background:var(--mid)"></span>Средне</button>
       <button class="chip" data-filter="status" data-value="Разведка" type="button"><span class="chip-dot" style="background:var(--scout)"></span>Разведка</button>
       <button class="chip" data-filter="status" data-value="Слабо" type="button"><span class="chip-dot" style="background:var(--low)"></span>Слабо</button>
+
+      <span class="chip-sep"></span>
+
       <button class="chip" data-filter="water" data-value="Река" type="button">Река</button>
       <button class="chip" data-filter="water" data-value="Пруд" type="button">Пруд</button>
-      <button class="chip" data-filter="water" data-value="Карьер" type="button">Карьер</button>
       <button class="chip" data-filter="water" data-value="Озеро" type="button">Озеро</button>
-      <button class="chip" data-filter="photo" data-value="1" type="button">С фото</button>
+      <button class="chip" data-filter="water" data-value="Карьер" type="button">Карьер</button>
+      <button class="chip" data-filter="water" data-value="Водохранилище" type="button">Вдхр.</button>
+      <button class="chip" data-filter="water" data-value="Канал" type="button">Канал</button>
+
+      <span class="chip-sep"></span>
+
+      <button class="chip" data-filter="region" data-value="Московская" type="button">МО</button>
+      <button class="chip" data-filter="region" data-value="Тверская" type="button">Тверь</button>
+      <button class="chip" data-filter="region" data-value="Смоленская" type="button">Смоленск</button>
+      <button class="chip" data-filter="region" data-value="Вологодская" type="button">Вологда</button>
+      <button class="chip" data-filter="region" data-value="Ярославская" type="button">Ярославль</button>
+      <button class="chip" data-filter="region" data-value="Архангельская" type="button">Арханг.</button>
+
+      <span class="chip-sep"></span>
+
+      <button class="chip" data-filter="photo" data-value="1" type="button">📷 С фото</button>
     </div>
   </div>
 
+  <div class="empty-state" id="emptyState">Ничего не найдено. Попробуй сбросить фильтры.</div>
+
   <div class="fab-stack" id="fabStack">
-    <button class="fab" id="compassBtn" type="button" title="Клик: север · Тяни влево/вправо: поворот карты">
-      <span class="compass-arrow">↑</span>
-      <span class="compass-deg" id="compassDeg">0°</span>
-    </button>
-    <button class="fab" id="mode3dBtn" type="button" title="Переключить 2D / 3D наклон">3D</button>
     <button class="fab" id="fitBtn" type="button" title="Показать все точки">⊞</button>
     <button class="fab" id="locateBtn" type="button" title="Где я">◎</button>
   </div>
@@ -765,6 +726,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
